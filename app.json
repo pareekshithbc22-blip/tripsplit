@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "TripSplit",
+    "slug": "tripsplit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "tripsplit",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.pareekshith.tripsplit",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.pareekshith.tripsplit",
+      "adaptiveIcon": {
+        "backgroundColor": "#16181D",
+        "foregroundImage": "./assets/images/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.INTERNET",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#16181D",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "backgroundColor": "#ECEEEA",
+    "description": "Track a shared trip budget and split expenses, offline and without an account."
+  }
+}

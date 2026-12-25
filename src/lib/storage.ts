@@ -1,0 +1,58 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import type { Trip, TripType } from '@/types';
+
+const TRIPS_KEY = 'tripsplit:trips:v1';
+const CURRENT_KEY = 'tripsplit:current:v1';
+const DAMAGED_KEY = 'tripsplit:trips:damaged';
+
+/** Returns null on the very first launch. Throws when saved data can't be read. */
+export async function loadTrips(): Promise<Trip[] | null> {
+  const saved = await AsyncStorage.getItem(TRIPS_KEY);
+  if (saved === null) return null;
+  try {
+    const trips: unknown = JSON.parse(saved);
+    if (!Array.isArray(trips)) throw new Error('Saved trips are not a list');
+    // Trips saved before there were two types were all the pay-as-you-go kind.
+    return (trips as Trip[]).map((trip) =>
+      trip.type ? trip : { ...trip, type: 'shared', holderId: null },
+    );
+  } catch (error) {
+    // Keep the unreadable copy so starting over never destroys it.
+    await AsyncStorage.setItem(DAMAGED_KEY, saved);
+    throw error;
+  }
+}
+
+/** Which tab was open, and which trip in each. */
+export interface OpenState {
+  tab: TripType;
+  fund: string | null;
+  shared: string | null;
+}
+
+/** Losing this is harmless, so failures fall back to the defaults. */
+export async function loadOpenState(): Promise<OpenState> {
+  const defaults: OpenState = { tab: 'fund', fund: null, shared: null };
+  const saved = await AsyncStorage.getItem(CURRENT_KEY).catch(() => null);
+  if (!saved) return defaults;
+  try {
+    return { ...defaults, ...(JSON.parse(saved) as Partial<OpenState>) };
+  } catch {
+    // Older versions saved a single trip id, always a pay-as-you-go trip.
+    return { ...defaults, tab: 'shared', shared: saved };
+  }
+}
+
+export function saveOpenState(state: OpenState): void {
+  AsyncStorage.setItem(CURRENT_KEY, JSON.stringify(state)).catch(() => undefined);
+}
+
+let queue: Promise<void> = Promise.resolve();
+
+/** Saves run one at a time so an older write can never land after a newer one. */
+export function saveTrips(trips: Trip[]): Promise<void> {
+  const write = queue.then(() => AsyncStorage.setItem(TRIPS_KEY, JSON.stringify(trips)));
+  queue = write.catch(() => undefined);
+  return write;
+}
