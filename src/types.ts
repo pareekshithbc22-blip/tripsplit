@@ -40,6 +40,5 @@ export interface Trip {
   members: Member[];
   expenses: Expense[];
   archived: boolean;
-  isSample: boolean;
   createdAt: number;
 }

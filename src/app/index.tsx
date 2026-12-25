@@ -21,7 +21,7 @@ import { TripsScreen } from '@/components/TripsScreen';
 import { Txt } from '@/components/Txt';
 import { useTrips } from '@/context/TripsContext';
 import { holderName } from '@/lib/explain';
-import { colors, radius, space, TAP } from '@/theme';
+import { colors, space, TAP } from '@/theme';
 
 /** Panels that slide over the dashboard; the dashboard itself is the only page. */
 type Panel =
@@ -82,18 +82,6 @@ export default function Dashboard() {
           {trip ? (
             <>
               <BudgetStone trip={trip} />
-              {trip.isSample && (
-                <View style={styles.sample}>
-                  <Txt color={colors.textSoft}>
-                    This is a sample trip so you can see how it works. Your own trip starts empty.
-                  </Txt>
-                  <Button
-                    label="Start my own trip"
-                    icon="add"
-                    onPress={() => setPanel({ kind: 'new' })}
-                  />
-                </View>
-              )}
               <Section title={isFund ? `What did ${holderName(trip)} pay for?` : 'Add an expense'}>
                 {/* A new key gives a clean form when the group changes. */}
                 <ExpenseForm key={trip.members.map((m) => m.id).join()} trip={trip} />
@@ -168,10 +156,4 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.xxl },
-  sample: {
-    gap: space.md,
-    padding: space.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.yellowTint,
-  },
 });

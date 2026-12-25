@@ -1,3 +1,4 @@
+/** Trips used only by the tests. Nothing here goes into the app. */
 import { fromDayKey, shiftDay, todayKey } from '@/lib/dates';
 import { createId } from '@/lib/id';
 import { categoryOf, splitDescription } from '@/lib/picks';
@@ -34,7 +35,6 @@ function build(type: TripType, name: string, names: string[], budget: number, ro
       }),
     ),
     archived: false,
-    isSample: true,
     createdAt: at(-4, 9, 0),
   };
 }

@@ -6,7 +6,6 @@ import { explainTrip } from '@/lib/explain';
 import { cleanAmountInput, formatMoney, parseAmount } from '@/lib/money';
 import { joinDescription, splitDescription } from '@/lib/picks';
 import { buildReport, reportFileName } from '@/lib/report';
-import { createSampleTrips } from '@/lib/sample';
 import {
   balancesAfter,
   payBacks,
@@ -19,6 +18,7 @@ import {
 import { buildSummary, groupByDay } from '@/lib/summary';
 import { decodeTrip, encodeTrip } from '@/lib/tripCode';
 import type { Trip } from '@/types';
+import { createSampleTrips } from './fixtures';
 
 const [fundSample, sharedSample] = createSampleTrips();
 

@@ -1,26 +1,44 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { totalSpent } from '@/lib/shares';
 import type { Trip, TripType } from '@/types';
 
 const TRIPS_KEY = 'tripsplit:trips:v1';
 const CURRENT_KEY = 'tripsplit:current:v1';
 const DAMAGED_KEY = 'tripsplit:trips:damaged';
 
-/** Returns null on the very first launch. Throws when saved data can't be read. */
-export async function loadTrips(): Promise<Trip[] | null> {
+type SavedTrip = Trip & { isSample?: boolean };
+
+/**
+ * Early versions came with example trips, which looked like someone else's data.
+ * They are dropped here unless the person changed the amounts and made one their own.
+ */
+function isUntouchedExample(trip: SavedTrip): boolean {
+  if (!trip.isSample) return false;
+  const total = totalSpent(trip.expenses);
+  return (
+    (trip.name === 'Bangalore Hackathon + Coorg' && [14_540_00, 16_440_00].includes(total)) ||
+    (trip.name === 'Ooty day trip' && total === 5_460_00)
+  );
+}
+
+/** Empty on the very first launch. Throws when saved data can't be read. */
+export async function loadTrips(): Promise<Trip[]> {
   const saved = await AsyncStorage.getItem(TRIPS_KEY);
-  if (saved === null) return null;
+  if (saved === null) return [];
   try {
     const trips: unknown = JSON.parse(saved);
     if (!Array.isArray(trips)) throw new Error('Saved trips are not a list');
     // Trips saved before there were two types were all the pay-as-you-go kind.
-    return (trips as Trip[]).map((trip) => ({
-      ...trip,
-      type: trip.type ?? 'shared',
-      holderId: trip.holderId ?? null,
-      // Added later, so expenses saved before it have no list.
-      expenses: trip.expenses.map((e) => ({ ...e, paidBack: e.paidBack ?? [] })),
-    }));
+    return (trips as SavedTrip[])
+      .filter((t) => !isUntouchedExample(t))
+      .map(({ isSample: _, ...trip }) => ({
+        ...trip,
+        type: trip.type ?? 'shared',
+        holderId: trip.holderId ?? null,
+        // Added later, so expenses saved before it have no list.
+        expenses: trip.expenses.map((e) => ({ ...e, paidBack: e.paidBack ?? [] })),
+      }));
   } catch (error) {
     // Keep the unreadable copy so starting over never destroys it.
     await AsyncStorage.setItem(DAMAGED_KEY, saved);

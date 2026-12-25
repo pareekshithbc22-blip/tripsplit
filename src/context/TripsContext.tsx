@@ -9,7 +9,6 @@ import {
 } from 'react';
 
 import { createId } from '@/lib/id';
-import { createSampleTrips } from '@/lib/sample';
 import { sharesChanged } from '@/lib/shares';
 import { loadOpenState, loadTrips, saveOpenState, saveTrips, type OpenState } from '@/lib/storage';
 import type { Expense, Trip, TripType } from '@/types';
@@ -59,7 +58,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
     Promise.all([loadTrips(), loadOpenState()]).then(
       ([saved, savedOpen]) => {
         setOpen(savedOpen);
-        setTrips(saved ?? createSampleTrips());
+        setTrips(saved);
         setStatus('ready');
       },
       () => setStatus('failed'),
@@ -113,7 +112,6 @@ export function TripsProvider({ children }: { children: ReactNode }) {
           id,
           expenses: [],
           archived: false,
-          isSample: false,
           createdAt: Date.now(),
         };
         setTrips((all) => [trip, ...all]);

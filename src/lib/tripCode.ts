@@ -121,7 +121,6 @@ function buildTrip(raw: unknown): Trip {
       };
     }),
     archived: false,
-    isSample: false,
   };
 }
 

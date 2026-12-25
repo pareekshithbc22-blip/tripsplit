@@ -1,81 +1,60 @@
 # TripSplit
 
-An offline Android app for tracking group trip money. No account, no ads, no internet permission: every trip stays on the phone.
+**Track your group trip money. No login. No internet. No ads.**
 
-## Two ways to handle trip money
+TripSplit is an Android app for friends, college groups and hackathon teams who travel together. Add what you spend, see where the money went, and know who has paid back.
 
-**One person pays.** Everyone gives money to one person before the trip. That person notes each expense, and the app shows what was collected, what is spent and what is left after every payment.
+## Download
 
-**Everyone pays.** People pay as things come up: breakfast, fuel, tickets, a room. The app splits each expense between the people who shared it. Tick each person who has paid the money back, and everyone’s cost updates to what is really out of their pocket.
+**[Download the latest APK](https://github.com/pareekshithbc22-blip/tripsplit/releases/latest)**
+
+1. Open the link on your Android phone.
+2. Under **Assets**, tap **TripSplit.apk**.
+3. Open the file and tap **Install**. If Android asks, allow installs from your browser or file app.
+
+To update, install the new APK over the old one. Your trips stay.
+
+## Two ways to manage a trip
+
+### One person pays
+
+Everyone gives money to one person before the trip, and that person pays for everything.
+
+- See how much was collected, spent and left
+- Note every payment with its place, date and time
+- See the money left after each payment
+
+### Everyone pays
+
+Nobody collects money first. One person pays for breakfast, another for fuel, another for the room.
+
+- Add who paid and who shared each expense
+- Tick each person who has paid the money back
+- See what the trip has cost each person so far
 
 ## Features
 
-- One-tap expenses such as Breakfast, Fuel, Tickets and Room, with place, date and time
-- Budget per person or for the whole group, with a colour-coded progress bar
-- Several trips, with archive and delete
-- WhatsApp summary, PDF copy, and a trip code friends can import
-- Works fully offline and keeps data after the phone restarts
+- One-tap expenses: Breakfast, Lunch, Dinner, Coffee, Fuel, Tickets, Room and more
+- Trip budget with a green, amber and red progress bar
+- Share a trip summary on WhatsApp
+- Save or send a trip as a PDF
+- Send a trip to a friend's TripSplit with a trip code
+- Keep many trips, and archive old ones
+- Indian Rupee by default, with six other currencies
+
+## Privacy
+
+- No account and no sign-up
+- Trips are saved only by the app on your own phone
+- The app has no internet permission, so it cannot send your data anywhere
+- The only permission it uses is vibration
+
+Uninstalling the app or clearing its data deletes your trips, so save a PDF of any trip you want to keep.
 
 ## Built with
 
-React Native 0.88, Expo SDK 58, TypeScript, AsyncStorage
+React Native, Expo and TypeScript
 
-## Run it
+## Author
 
-Needs [Node.js](https://nodejs.org) 22.13 or newer.
-
-```bash
-npm install
-npm run web
-```
-
-In Windows PowerShell, use `npm.cmd` if `npm` is blocked.
-
-## Install on Android
-
-Download **TripSplit.apk** from the [latest release](https://github.com/pareekshithbc22-blip/tripsplit/releases/latest) and open it on your phone. Android asks you to allow installs from outside the Play Store. Installing a newer version over an older one keeps your trips.
-
-## Build the APK
-
-Every push to `main` builds and signs an APK on GitHub Actions and publishes it under Releases. See `.github/workflows/build-apk.yml`. It needs two repository secrets, `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`, for a PKCS12 key with the alias `tripsplit`.
-
-## Permissions
-
-The Android app asks for vibration only. Internet, storage and overlay permissions are blocked in `app.json`.
-
-## Folder structure
-
-```
-TripSplit/
-├── app.json                 App name, icon, Android package ID
-├── eas.json                 APK and Play Store build settings
-├── assets/images/           Icon, adaptive icon, splash, favicon
-├── src/
-│   ├── app/
-│   │   ├── _layout.tsx      Loads saved trips, storage errors
-│   │   └── index.tsx        The dashboard
-│   ├── components/
-│   │   ├── ModeTabs         The two tabs
-│   │   ├── BudgetStone      Money left at a glance
-│   │   ├── ExpenseForm      Add or edit an expense
-│   │   ├── PayBackSection   Who paid back, per expense (Everyone pays)
-│   │   ├── PeopleSection    Each person’s cost (Everyone pays)
-│   │   ├── HistorySection   All expenses, by day and time
-│   │   ├── ShareSection     WhatsApp summary, PDF and trip code
-│   │   ├── TripForm         New trip and edit trip
-│   │   ├── TripsScreen      Switch, archive, delete trips
-│   │   ├── ImportScreen     Import a trip code
-│   │   └── …                Buttons, chips, fields, sheets
-│   ├── context/             Trip data store
-│   ├── lib/                 Splitting, money, codes, storage, explanations
-│   ├── theme.ts             All colours and spacing
-│   └── types.ts
-└── tests/logic.test.ts
-```
-
-## Checks
-
-```bash
-npm test
-npm run typecheck
-```
+Made by [pareekshithbc22-blip](https://github.com/pareekshithbc22-blip)
