@@ -1,7 +1,7 @@
 import { formatDay, formatTime } from '@/lib/dates';
 import { explainTrip, holderName } from '@/lib/explain';
 import { formatMoney } from '@/lib/money';
-import { balancesAfter, byTime, summarizePeople, totalSpent } from '@/lib/shares';
+import { balancesAfter, byTime, payBacks, summarizePeople, totalSpent } from '@/lib/shares';
 import type { Trip } from '@/types';
 
 function escapeHtml(text: string): string {
@@ -54,7 +54,11 @@ export function buildReport(trip: Trip): string {
       e.splitBetween.length === trip.members.length
         ? 'Everyone'
         : e.splitBetween.map(nameOf).join(', ');
-    return [when, e.description, nameOf(e.paidBy), split, money(e.amount)];
+    const people = payBacks(e);
+    const back = people.filter((p) => p.paidBack);
+    let paidBack = back.map((p) => nameOf(p.memberId)).join(', ') || '-';
+    if (people.length > 0 && back.length === people.length) paidBack = 'Everyone';
+    return [when, e.description, nameOf(e.paidBy), split, paidBack, money(e.amount)];
   });
   const expenseTable = isFund
     ? table(
@@ -73,15 +77,29 @@ export function buildReport(trip: Trip): string {
           { title: 'What and where' },
           { title: 'Paid by' },
           { title: 'Shared by' },
+          { title: 'Paid back' },
           { title: 'Amount', money: true },
         ],
         rows,
-        ['Total', '', '', '', money(spent)],
+        ['Total', '', '', '', '', money(spent)],
       );
 
   const peopleTable = table(
-    [{ title: 'Name' }, { title: 'Paid', money: true }, { title: 'Trip cost', money: true }],
-    summarizePeople(trip).map((p) => [nameOf(p.memberId), money(p.paid), money(p.share)]),
+    [
+      { title: 'Name' },
+      { title: 'Paid', money: true },
+      { title: 'Got back', money: true },
+      { title: 'Gave', money: true },
+      { title: 'Cost so far', money: true },
+    ],
+    summarizePeople(trip).map((p) => [
+      nameOf(p.memberId),
+      money(p.paid),
+      money(p.gotBack),
+      money(p.gave),
+      money(p.cost),
+    ]),
+    ['Total', '', '', '', money(spent)],
   );
 
   return `<!DOCTYPE html>
@@ -121,7 +139,7 @@ export function buildReport(trip: Trip): string {
   <p>${escapeHtml(explainTrip(trip))}</p>
   <h2>Expenses</h2>
   ${expenses.length > 0 ? expenseTable : '<p>Nothing added yet.</p>'}
-  ${!isFund && expenses.length > 0 ? `<h2>Each person’s cost</h2>${peopleTable}` : ''}
+  ${!isFund && expenses.length > 0 ? `<h2>Each person’s cost so far</h2>${peopleTable}` : ''}
 </body>
 </html>`;
 }

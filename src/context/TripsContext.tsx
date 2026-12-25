@@ -10,6 +10,7 @@ import {
 
 import { createId } from '@/lib/id';
 import { createSampleTrips } from '@/lib/sample';
+import { sharesChanged } from '@/lib/shares';
 import { loadOpenState, loadTrips, saveOpenState, saveTrips, type OpenState } from '@/lib/storage';
 import type { Expense, Trip, TripType } from '@/types';
 
@@ -19,7 +20,7 @@ export type TripDetails = Pick<
   Trip,
   'type' | 'holderId' | 'name' | 'currency' | 'budget' | 'members'
 >;
-export type ExpenseDetails = Omit<Expense, 'id' | 'createdAt'>;
+export type ExpenseDetails = Omit<Expense, 'id' | 'createdAt' | 'paidBack'>;
 
 interface TripsStore {
   status: Status;
@@ -42,6 +43,7 @@ interface TripsStore {
   /** Adds a trip from a code. With keepBoth, an existing copy is left untouched. */
   importTrip: (trip: Trip, keepBoth: boolean) => void;
   saveExpense: (tripId: string, details: ExpenseDetails, expenseId?: string) => void;
+  togglePaidBack: (tripId: string, expenseId: string, memberId: string) => void;
   deleteExpense: (tripId: string, expenseId: string) => void;
 }
 
@@ -147,8 +149,26 @@ export function TripsProvider({ children }: { children: ReactNode }) {
         change(tripId, (trip) => ({
           ...trip,
           expenses: expenseId
-            ? trip.expenses.map((e) => (e.id === expenseId ? { ...e, ...details } : e))
-            : [...trip.expenses, { ...details, id: createId(), createdAt: Date.now() }],
+            ? trip.expenses.map((e) => {
+                if (e.id !== expenseId) return e;
+                const paidBack = sharesChanged(e, details) ? [] : e.paidBack;
+                return { ...e, ...details, paidBack };
+              })
+            : [
+                ...trip.expenses,
+                { ...details, id: createId(), createdAt: Date.now(), paidBack: [] },
+              ],
+        })),
+      togglePaidBack: (tripId, expenseId, memberId) =>
+        change(tripId, (trip) => ({
+          ...trip,
+          expenses: trip.expenses.map((e) => {
+            if (e.id !== expenseId) return e;
+            const paidBack = e.paidBack.includes(memberId)
+              ? e.paidBack.filter((id) => id !== memberId)
+              : [...e.paidBack, memberId];
+            return { ...e, paidBack };
+          }),
         })),
       deleteExpense: (tripId, expenseId) =>
         change(tripId, (trip) => ({

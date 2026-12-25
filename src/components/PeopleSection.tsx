@@ -8,7 +8,7 @@ import { Section } from '@/components/Section';
 import { Tap } from '@/components/Tap';
 import { Txt } from '@/components/Txt';
 import { formatMoney } from '@/lib/money';
-import { personShares, summarizePeople, type PersonSummary } from '@/lib/shares';
+import { personExpenses, summarizePeople, type PersonSummary, type Spending } from '@/lib/shares';
 import { colors, radius, space } from '@/theme';
 import type { Trip } from '@/types';
 
@@ -18,7 +18,7 @@ export function PeopleSection({ trip }: { trip: Trip }) {
   return (
     <Section
       title="Each person’s cost"
-      hint="What the trip cost each person. Tap a name to see every item."
+      hint="Money out of each person’s pocket so far. It changes when you tick who paid back."
     >
       <Card style={styles.card}>
         {summarizePeople(trip).map((person, i) => (
@@ -46,14 +46,14 @@ interface RowProps {
 
 function PersonRow({ trip, person, divided, open, onToggle }: RowProps) {
   const name = trip.members.find((m) => m.id === person.memberId)?.name ?? 'Someone';
-  const cost = formatMoney(person.share, trip.currency);
-  const paid = person.paid > 0 ? `Paid ${formatMoney(person.paid, trip.currency)}` : 'Paid nothing';
+  const cost = formatMoney(person.cost, trip.currency);
+  const words = describeSpending(person, trip);
   return (
     <View style={divided && styles.divided}>
       <Tap
         onPress={onToggle}
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${name}, trip cost ${cost}. ${paid}`}
+        accessibilityLabel={`${name}, cost so far ${cost}. ${words}`}
         style={styles.row}
       >
         <Avatar members={trip.members} memberId={person.memberId} />
@@ -61,49 +61,47 @@ function PersonRow({ trip, person, divided, open, onToggle }: RowProps) {
           <Txt variant="strong" numberOfLines={1}>
             {name}
           </Txt>
-          <Txt variant="small">{paid}</Txt>
+          <Txt variant="small">{words}</Txt>
         </View>
         <Txt variant="heading" numeric>
           {cost}
         </Txt>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
       </Tap>
-      {open && <Breakdown trip={trip} person={person} name={name} />}
+      {open && <Breakdown trip={trip} person={person} />}
     </View>
   );
 }
 
-function Breakdown({ trip, person, name }: { trip: Trip; person: PersonSummary; name: string }) {
+/** "Paid ₹1,000, got back ₹200". The parts always add up to the cost beside it. */
+function describeSpending({ paid, gotBack, gave }: Spending, trip: Trip): string {
+  const parts: string[] = [];
+  if (paid > 0) parts.push(`paid ${formatMoney(paid, trip.currency)}`);
+  if (gotBack > 0) parts.push(`got back ${formatMoney(gotBack, trip.currency)}`);
+  if (gave > 0) parts.push(`gave ${formatMoney(gave, trip.currency)}`);
+  const text = parts.join(', ') || 'nothing paid yet';
+  return text[0].toUpperCase() + text.slice(1);
+}
+
+function Breakdown({ trip, person }: { trip: Trip; person: PersonSummary }) {
   const money = (amount: number) => formatMoney(amount, trip.currency);
-  const rows = personShares(trip, person.memberId);
-  const shared = rows.filter((r) => r.share > 0);
-  const paid = rows.filter((r) => r.paid > 0);
+  const rows = personExpenses(trip, person.memberId);
   return (
     <View style={styles.breakdown}>
-      <Txt variant="label">{name}’s share</Txt>
-      {shared.length === 0 && <Txt variant="small">Not part of any expense</Txt>}
-      {shared.map(({ expense, share }) => (
+      {rows.length === 0 && <Txt variant="small">Not part of any expense</Txt>}
+      {rows.map((row) => (
         <Line
-          key={expense.id}
-          label={expense.description}
+          key={row.expense.id}
+          label={row.expense.description}
           note={
-            expense.splitBetween.length === 1
-              ? 'only for them'
-              : `${money(expense.amount)} ÷ ${expense.splitBetween.length}`
+            row.notGiven > 0
+              ? `${money(row.notGiven)} not paid back yet`
+              : describeSpending(row, trip)
           }
-          value={money(share)}
+          value={money(row.cost)}
         />
       ))}
-      <Line label="Total cost" value={money(person.share)} strong />
-
-      <Txt variant="label" style={styles.paidLabel}>
-        {name} paid for
-      </Txt>
-      {paid.length === 0 && <Txt variant="small">Nothing</Txt>}
-      {paid.map((r) => (
-        <Line key={r.expense.id} label={r.expense.description} value={money(r.paid)} />
-      ))}
-      <Line label="Total paid" value={money(person.paid)} strong />
+      <Line label="Cost so far" value={money(person.cost)} strong />
     </View>
   );
 }
@@ -151,5 +149,4 @@ const styles = StyleSheet.create({
   },
   line: { flexDirection: 'row', gap: space.md },
   total: { paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
-  paidLabel: { paddingTop: space.md },
 });

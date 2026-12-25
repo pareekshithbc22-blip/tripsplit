@@ -14,9 +14,13 @@ export async function loadTrips(): Promise<Trip[] | null> {
     const trips: unknown = JSON.parse(saved);
     if (!Array.isArray(trips)) throw new Error('Saved trips are not a list');
     // Trips saved before there were two types were all the pay-as-you-go kind.
-    return (trips as Trip[]).map((trip) =>
-      trip.type ? trip : { ...trip, type: 'shared', holderId: null },
-    );
+    return (trips as Trip[]).map((trip) => ({
+      ...trip,
+      type: trip.type ?? 'shared',
+      holderId: trip.holderId ?? null,
+      // Added later, so expenses saved before it have no list.
+      expenses: trip.expenses.map((e) => ({ ...e, paidBack: e.paidBack ?? [] })),
+    }));
   } catch (error) {
     // Keep the unreadable copy so starting over never destroys it.
     await AsyncStorage.setItem(DAMAGED_KEY, saved);

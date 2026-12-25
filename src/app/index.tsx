@@ -11,6 +11,7 @@ import { FormScreen } from '@/components/FormScreen';
 import { HistorySection } from '@/components/HistorySection';
 import { ImportScreen } from '@/components/ImportScreen';
 import { ModeTabs } from '@/components/ModeTabs';
+import { PayBackSection } from '@/components/PayBackSection';
 import { PeopleSection } from '@/components/PeopleSection';
 import { Section } from '@/components/Section';
 import { ShareSection } from '@/components/ShareSection';
@@ -97,6 +98,7 @@ export default function Dashboard() {
                 {/* A new key gives a clean form when the group changes. */}
                 <ExpenseForm key={trip.members.map((m) => m.id).join()} trip={trip} />
               </Section>
+              {!isFund && <PayBackSection trip={trip} />}
               {!isFund && <PeopleSection trip={trip} />}
               <HistorySection trip={trip} onOpen={(id) => setPanel({ kind: 'expense', id })} />
               <ShareSection trip={trip} />

@@ -53,6 +53,7 @@ export function encodeTrip(trip: Trip): string {
           : e.splitBetween.map((id) => indexOf.get(id)),
         dayOffset(e.date),
         Math.max(0, Math.floor((e.createdAt - trip.createdAt) / 1000)),
+        e.paidBack.map((id) => indexOf.get(id)),
       ]),
     trip.type === 'fund' ? 1 : 0,
     trip.holderId ? indexOf.get(trip.holderId) : 0,
@@ -114,6 +115,7 @@ function buildTrip(raw: unknown): Trip {
         category: CATEGORIES[integer(e[2], 0, CATEGORIES.length - 1)].id,
         paidBy: memberId(e[3]),
         splitBetween: split,
+        paidBack: [...new Set(list(e[7] ?? []).map(memberId))].filter((m) => split.includes(m)),
         date: shiftDay(firstDay, integer(e[5], 0, 36_500)),
         createdAt: createdAt + integer(e[6] ?? 0, 0, 1e10) * 1000 + i,
       };

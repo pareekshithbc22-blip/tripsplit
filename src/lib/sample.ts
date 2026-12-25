@@ -3,8 +3,8 @@ import { createId } from '@/lib/id';
 import { categoryOf, splitDescription } from '@/lib/picks';
 import type { Trip, TripType } from '@/types';
 
-/** description, rupees, payer, day, hour, minute, and the members who skipped it */
-type Row = [string, number, number, number, number, number, number[]?];
+/** description, rupees, payer, day, hour, minute, members who skipped it, members who paid back */
+type Row = [string, number, number, number, number, number, number[]?, number[]?];
 
 function build(type: TripType, name: string, names: string[], budget: number, rows: Row[]): Trip {
   const today = todayKey();
@@ -20,16 +20,19 @@ function build(type: TripType, name: string, names: string[], budget: number, ro
     currency: 'INR',
     budget: budget * 100,
     members,
-    expenses: rows.map(([description, rupees, payer, day, hour, minute, skipped = []]) => ({
-      id: createId(),
-      description,
-      amount: rupees * 100,
-      category: categoryOf(splitDescription(description).label ?? 'Other'),
-      paidBy: members[payer].id,
-      splitBetween: members.filter((_, i) => !skipped.includes(i)).map((m) => m.id),
-      date: shiftDay(today, day),
-      createdAt: at(day, hour, minute),
-    })),
+    expenses: rows.map(
+      ([description, rupees, payer, day, hour, minute, skipped = [], paidBack = []]) => ({
+        id: createId(),
+        description,
+        amount: rupees * 100,
+        category: categoryOf(splitDescription(description).label ?? 'Other'),
+        paidBy: members[payer].id,
+        splitBetween: members.filter((_, i) => !skipped.includes(i)).map((m) => m.id),
+        paidBack: paidBack.map((i) => members[i].id),
+        date: shiftDay(today, day),
+        createdAt: at(day, hour, minute),
+      }),
+    ),
     archived: false,
     isSample: true,
     createdAt: at(-4, 9, 0),
@@ -48,10 +51,10 @@ export function createSampleTrips(): Trip[] {
     ]),
     build('shared', 'Ooty day trip', ['Rahul', 'Priya', 'Amit', 'Sneha', 'Kiran'], 7500, [
       ['Tickets', 2500, 0, -1, 7, 10],
-      ['Breakfast', 500, 1, -1, 8, 30],
+      ['Breakfast', 500, 1, -1, 8, 30, [], [0, 2, 3, 4]],
       ['Fuel', 1100, 2, -1, 10, 5],
       ['Lunch: Hotel Nahar', 1200, 3, -1, 13, 20],
-      ['Coffee', 160, 4, -1, 16, 40, [2]],
+      ['Coffee', 160, 4, -1, 16, 40, [2], [0]],
     ]),
   ];
 }

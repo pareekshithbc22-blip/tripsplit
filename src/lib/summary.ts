@@ -3,7 +3,7 @@ import { getCategory } from '@/lib/categories';
 import { formatDay, formatTime } from '@/lib/dates';
 import { holderName } from '@/lib/explain';
 import { formatMoney } from '@/lib/money';
-import { summarizePeople, totalSpent } from '@/lib/shares';
+import { payBacks, summarizePeople, totalSpent } from '@/lib/shares';
 import type { Expense, Trip } from '@/types';
 
 export interface DayGroup {
@@ -65,13 +65,17 @@ export function buildSummary(trip: Trip): string {
       const everyone = e.splitBetween.length === trip.members.length;
       const split = everyone ? 'everyone' : e.splitBetween.map(nameOf).join(', ');
       lines.push(`     ${nameOf(e.paidBy)} paid, split: ${split}`);
+      const back = payBacks(e).filter((p) => p.paidBack);
+      if (back.length > 0) {
+        lines.push(`     ✅ Paid back: ${back.map((p) => nameOf(p.memberId)).join(', ')}`);
+      }
     }
   }
 
   if (!isFund && trip.expenses.length > 0) {
-    lines.push('', "🙋 *Each person's cost*");
+    lines.push('', "🙋 *Each person's cost so far*");
     for (const p of summarizePeople(trip)) {
-      lines.push(`${nameOf(p.memberId)}: *${money(p.share)}* (paid ${money(p.paid)})`);
+      lines.push(`${nameOf(p.memberId)}: *${money(p.cost)}*`);
     }
   }
   lines.push('', 'Sent from TripSplit');

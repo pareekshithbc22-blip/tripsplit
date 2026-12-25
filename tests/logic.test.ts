@@ -9,13 +9,16 @@ import { buildReport, reportFileName } from '@/lib/report';
 import { createSampleTrips } from '@/lib/sample';
 import {
   balancesAfter,
-  personShares,
+  payBacks,
+  personExpenses,
+  sharesChanged,
   splitEvenly,
   summarizePeople,
   totalSpent,
 } from '@/lib/shares';
 import { buildSummary, groupByDay } from '@/lib/summary';
 import { decodeTrip, encodeTrip } from '@/lib/tripCode';
+import type { Trip } from '@/types';
 
 const [fundSample, sharedSample] = createSampleTrips();
 
@@ -80,27 +83,50 @@ test('history is grouped newest day first', () => {
   assert.equal(days.length, 3);
 });
 
-test('everyone pays: Ooty, where one person skipped coffee', () => {
+test('each cost is the money really out of pocket, and follows the ticks', () => {
+  const [me, a, b, c, d] = ['Me', 'A', 'B', 'C', 'D'];
+  const breakfast = (paidBack: string[]): Trip => ({
+    ...sharedSample,
+    members: [me, a, b, c, d].map((id) => ({ id, name: id })),
+    expenses: [
+      {
+        ...sharedSample.expenses[0],
+        amount: 1000_00,
+        paidBy: me,
+        splitBetween: [me, a, b, c, d],
+        paidBack,
+      },
+    ],
+  });
+  const costs = (paidBack: string[]) =>
+    summarizePeople(breakfast(paidBack)).map((p) => p.cost / 100);
+  assert.deepEqual(costs([]), [1000, 0, 0, 0, 0]);
+  assert.deepEqual(costs([a]), [800, 200, 0, 0, 0]);
+  assert.deepEqual(costs([a, b, c]), [400, 200, 200, 200, 0]);
+  assert.deepEqual(costs([a, b, c, d]), [200, 200, 200, 200, 200]);
+});
+
+test('costs add up to the trip total', () => {
   const people = summarizePeople(sharedSample);
-  // 500 + 100 + 220 + 240, plus 40 for coffee, which Amit skipped.
   assert.deepEqual(
-    people.map((p) => p.share),
-    [110000, 110000, 106000, 110000, 110000],
-  );
-  assert.deepEqual(
-    people.map((p) => p.paid),
-    [250000, 50000, 110000, 120000, 16000],
+    people.map((p) => p.cost / 100),
+    [2640, 100, 1200, 1300, 220],
   );
   const total = totalSpent(sharedSample.expenses);
   assert.equal(
-    people.reduce((sum, p) => sum + p.share, 0),
+    people.reduce((sum, p) => sum + p.cost, 0),
     total,
   );
-  assert.equal(
-    people.reduce((sum, p) => sum + p.paid, 0),
-    total,
-  );
-  assert.equal(personShares(sharedSample, people[2].memberId).length, 4);
+  for (const p of people) {
+    const rows = personExpenses(sharedSample, p.memberId);
+    assert.equal(
+      rows.reduce((sum, r) => sum + r.cost, 0),
+      p.cost,
+    );
+    assert.equal(p.paid - p.gotBack + p.gave, p.cost);
+  }
+  // Amit skipped coffee, so it is not in his list.
+  assert.equal(personExpenses(sharedSample, people[2].memberId).length, 4);
   assert.equal(
     explainTrip(sharedSample),
     'The trip has cost about ₹1,092 per person so far, with ₹408 each left.',
@@ -150,4 +176,39 @@ test('PDF report holds every expense and treats names as plain text', () => {
   );
   assert.equal(reportFileName({ ...sharedSample, name: 'ಊಟಿ ಪ್ರವಾಸ' }), 'ಊಟಿ ಪ್ರವಾಸ.pdf');
   assert.equal(reportFileName({ ...sharedSample, name: '🌴' }), 'Trip.pdf');
+});
+
+test('paying back: ticks per person, never for the payer', () => {
+  const [tickets, breakfast, , , coffee] = sharedSample.expenses;
+  const [rahul, priya, amit, sneha, kiran] = sharedSample.members.map((m) => m.id);
+  assert.deepEqual(
+    payBacks(breakfast).map((p) => [p.memberId, p.share, p.paidBack]),
+    [rahul, amit, sneha, kiran].map((id) => [id, 100_00, true]),
+  );
+  assert.ok(payBacks(tickets).every((p) => !p.paidBack && p.share === 500_00));
+  assert.deepEqual(
+    payBacks(coffee).map((p) => [p.memberId, p.paidBack]),
+    [
+      [rahul, true],
+      [priya, false],
+      [sneha, false],
+    ],
+  );
+  // Someone who paid without taking part gets the whole amount back.
+  const outside = { ...breakfast, splitBetween: [rahul, amit] };
+  assert.equal(
+    payBacks(outside).reduce((sum, p) => sum + p.share, 0),
+    breakfast.amount,
+  );
+
+  assert.equal(sharesChanged(breakfast, { ...breakfast }), false);
+  assert.equal(sharesChanged(breakfast, { ...breakfast, amount: 600_00 }), true);
+
+  const decoded = decodeTrip(encodeTrip(sharedSample));
+  assert.ok(decoded.ok);
+  assert.deepEqual(
+    decoded.trip.expenses.map((e) => e.paidBack.length),
+    sharedSample.expenses.map((e) => e.paidBack.length),
+  );
+  assert.match(buildSummary(sharedSample), /Paid back: Rahul, Amit, Sneha, Kiran/);
 });

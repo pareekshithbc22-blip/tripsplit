@@ -6,7 +6,7 @@ An offline Android app for tracking group trip money. No account, no ads, no int
 
 **One person pays.** Everyone gives money to one person before the trip. That person notes each expense, and the app shows what was collected, what is spent and what is left after every payment.
 
-**Everyone pays.** People pay as things come up: breakfast, fuel, tickets, a room. The app splits each expense between the people who shared it and shows what the trip cost each person, item by item.
+**Everyone pays.** People pay as things come up: breakfast, fuel, tickets, a room. The app splits each expense between the people who shared it. Tick each person who has paid the money back, and everyone’s cost updates to what is really out of their pocket.
 
 ## Features
 
@@ -58,6 +58,7 @@ TripSplit/
 │   │   ├── ModeTabs         The two tabs
 │   │   ├── BudgetStone      Money left at a glance
 │   │   ├── ExpenseForm      Add or edit an expense
+│   │   ├── PayBackSection   Who paid back, per expense (Everyone pays)
 │   │   ├── PeopleSection    Each person’s cost (Everyone pays)
 │   │   ├── HistorySection   All expenses, by day and time
 │   │   ├── ShareSection     WhatsApp summary, PDF and trip code

@@ -15,6 +15,8 @@ export interface Expense {
   category: CategoryId;
   paidBy: string;
   splitBetween: string[];
+  /** Members who have given the payer their share. */
+  paidBack: string[];
   /** Local calendar day, YYYY-MM-DD. */
   date: string;
   createdAt: number;

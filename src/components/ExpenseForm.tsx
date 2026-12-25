@@ -21,7 +21,7 @@ import {
   parseAmount,
 } from '@/lib/money';
 import { categoryOf, joinDescription, PICKS, splitDescription } from '@/lib/picks';
-import { splitEvenly } from '@/lib/shares';
+import { sharesChanged, splitEvenly } from '@/lib/shares';
 import { colors, radius, space } from '@/theme';
 import type { Expense, Trip } from '@/types';
 
@@ -66,6 +66,11 @@ export function ExpenseForm({ trip, expense, onSaved }: Props) {
         ? `${who}, ${shares[0] !== smallest ? 'about ' : ''}${formatMoney(smallest, trip.currency)} each`
         : who;
   }
+
+  const losesTicks =
+    !isFund &&
+    !!expense?.paidBack.length &&
+    sharesChanged(expense, { amount: amountMinor ?? 0, paidBy, splitBetween });
 
   const toggleMember = (id: string) =>
     setSplitBetween((current) =>
@@ -226,6 +231,11 @@ export function ExpenseForm({ trip, expense, onSaved }: Props) {
         </View>
       </Field>
 
+      {losesTicks && (
+        <Txt variant="small" color={colors.orange}>
+          Each person’s share changes, so the “paid back” ticks for this expense start again.
+        </Txt>
+      )}
       <Button
         label={expense ? 'Save changes' : 'Add expense'}
         icon={expense ? 'checkmark' : 'add'}
